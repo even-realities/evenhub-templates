@@ -2,6 +2,7 @@ import {
   waitForEvenAppBridge,
   TextContainerProperty,
   CreateStartUpPageContainer,
+  RebuildPageContainer,
   TextContainerUpgrade,
   OsEventTypeList,
 } from '@evenrealities/even_hub_sdk'
@@ -22,14 +23,30 @@ const mainText = new TextContainerProperty({
   isEventCapture: 1,
 })
 
+const pageConfig = {
+  containerTotalNum: 1,
+  textObject: [mainText],
+}
+
 const result = await bridge.createStartUpPageContainer(
-  new CreateStartUpPageContainer({
-    containerTotalNum: 1,
-    textObject: [mainText],
-  }),
+  new CreateStartUpPageContainer(pageConfig),
 )
 
-console.log('Page created:', result === 0 ? 'success' : `failed (${result})`)
+if (result === 0) {
+  console.log('Page created: success')
+} else {
+  // On Vite HMR / page reload, a startup page container already exists and
+  // createStartUpPageContainer returns non-zero (typically 1). Fall back to
+  // rebuildPageContainer so the display refreshes instead of freezing.
+  const rebuilt = await bridge.rebuildPageContainer(
+    new RebuildPageContainer(pageConfig),
+  )
+  console.log(
+    rebuilt
+      ? 'Page rebuilt after reload: success'
+      : `Page init failed (create=${result}, rebuild=${rebuilt})`,
+  )
+}
 
 // Reads the event type out of one envelope.
 //
